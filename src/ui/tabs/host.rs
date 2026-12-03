@@ -649,8 +649,12 @@ fn draw_sockets(f: &mut Frame, area: Rect, ctx: &ComponentContext<'_>) -> Result
     let endpoint_width = endpoints
         .iter()
         .map(|s| {
-            crate::ui::format::format_local_socket_addr(s.local_addr, ctx.ui_state.mask_local_ip)
-                .len()
+            crate::ui::format::format_local_socket_addr(
+                s.local_addr,
+                ctx.ui_state.mask_local_ip,
+                Some(&ctx.ui_state.host_ips),
+            )
+            .len()
         })
         .max()
         .unwrap_or(0)
@@ -710,7 +714,8 @@ fn draw_sockets(f: &mut Frame, area: Rect, ctx: &ComponentContext<'_>) -> Result
                 "Local: {}",
                 crate::ui::format::format_local_socket_addr(
                     socket.local_addr,
-                    ctx.ui_state.mask_local_ip
+                    ctx.ui_state.mask_local_ip,
+                    Some(&ctx.ui_state.host_ips),
                 )
             )));
             lines.push(Line::from(format!(
@@ -903,6 +908,7 @@ fn draw_endpoint_table(
                 Cell::from(crate::ui::format::format_local_socket_addr(
                     socket.local_addr,
                     ctx.ui_state.mask_local_ip,
+                    Some(&ctx.ui_state.host_ips),
                 )),
                 Cell::from(
                     socket

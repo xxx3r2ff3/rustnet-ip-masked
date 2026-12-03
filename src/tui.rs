@@ -401,6 +401,9 @@ where
 
                             (KeyCode::Char('M'), _) => {
                                 ui_state.mask_local_ip = !ui_state.mask_local_ip;
+                                if ui_state.mask_local_ip {
+                                    ui_state.host_ips = crate::network::collect_local_ips();
+                                }
                             }
 
                             // x and Esc keep cross-tab fallbacks here so

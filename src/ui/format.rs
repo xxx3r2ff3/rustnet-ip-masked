@@ -246,8 +246,32 @@ pub(super) fn ellipsize_left(s: &str, width: usize) -> String {
     result
 }
 
-pub(super) fn format_local_socket_addr(addr: std::net::SocketAddr, mask: bool) -> String {
+fn is_host_ip(
+    ip: std::net::IpAddr,
+    host_ips: &std::collections::HashSet<std::net::IpAddr>,
+) -> bool {
+    if host_ips.contains(&ip) {
+        return true;
+    }
+    if let std::net::IpAddr::V6(v6) = ip
+        && let Some(v4) = v6.to_ipv4_mapped()
+    {
+        return host_ips.contains(&std::net::IpAddr::V4(v4));
+    }
+    false
+}
+
+pub(super) fn format_local_socket_addr(
+    addr: std::net::SocketAddr,
+    mask: bool,
+    host_ips: Option<&std::collections::HashSet<std::net::IpAddr>>,
+) -> String {
     if !mask || addr.ip().is_unspecified() || addr.ip().is_loopback() {
+        return addr.to_string();
+    }
+    if let Some(ips) = host_ips
+        && !is_host_ip(addr.ip(), ips)
+    {
         return addr.to_string();
     }
     match addr.ip() {
@@ -453,5 +477,40 @@ mod tests {
         // Wide characters consume two terminal cells.
         assert_eq!(ellipsize_left("/日本語/データ/ファイル", 6), "…イル");
         assert_eq!(ellipsize_left("ααββγγ", 3), "…γγ");
+    }
+
+    #[test]
+    fn masks_only_configured_host_ips() {
+        let host_ips: std::collections::HashSet<std::net::IpAddr> = [
+            "45.89.10.20".parse().unwrap(),
+            "2a12:a304:4:a45::a".parse().unwrap(),
+        ]
+        .into_iter()
+        .collect();
+        let own_v4 = "45.89.10.20:22".parse().unwrap();
+        let own_v6 = "[2a12:a304:4:a45::a]:51618".parse().unwrap();
+        let neighbor_bcast = "167.253.156.255:21027".parse().unwrap();
+        let loopback = "127.0.0.1:53".parse().unwrap();
+
+        assert_eq!(
+            super::format_local_socket_addr(own_v4, true, Some(&host_ips)),
+            "45.89.*.*:22"
+        );
+        assert_eq!(
+            super::format_local_socket_addr(own_v6, true, Some(&host_ips)),
+            "[2a12:a304:*:*]:51618"
+        );
+        assert_eq!(
+            super::format_local_socket_addr(neighbor_bcast, true, Some(&host_ips)),
+            "167.253.156.255:21027"
+        );
+        assert_eq!(
+            super::format_local_socket_addr(loopback, true, Some(&host_ips)),
+            "127.0.0.1:53"
+        );
+        assert_eq!(
+            super::format_local_socket_addr(own_v4, false, Some(&host_ips)),
+            "45.89.10.20:22"
+        );
     }
 }

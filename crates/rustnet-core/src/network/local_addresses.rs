@@ -80,6 +80,23 @@ pub(crate) fn collect_local_addresses() -> LocalAddresses {
     local
 }
 
+pub fn collect_local_ips() -> HashSet<IpAddr> {
+    let mut ips = HashSet::new();
+    #[cfg(not(windows))]
+    for interface in pnet_datalink::interfaces() {
+        for network in interface.ips {
+            ips.insert(network.ip());
+        }
+    }
+    #[cfg(windows)]
+    if let Ok(addresses) = windows_unicast_addresses() {
+        ips = addresses.ips;
+    }
+    ips.insert(IpAddr::V4(Ipv4Addr::LOCALHOST));
+    ips.insert(IpAddr::V6(Ipv6Addr::LOCALHOST));
+    ips
+}
+
 #[cfg(windows)]
 fn windows_unicast_addresses() -> Result<LocalAddresses, u32> {
     use std::mem::{size_of, size_of_val};

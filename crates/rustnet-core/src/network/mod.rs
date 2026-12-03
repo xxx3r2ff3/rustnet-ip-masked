@@ -19,6 +19,7 @@ pub mod geoip;
 pub mod interface_stats;
 pub mod link_layer;
 mod local_addresses;
+pub use local_addresses::collect_local_ips;
 pub mod merge;
 pub mod neighbors;
 pub mod oui;

@@ -705,6 +705,7 @@ pub struct UiState {
     pub activity_sort_ascending: bool,
     pub mask_local_ip: bool,
     pub default_mask_local_ip: bool,
+    pub host_ips: HashSet<std::net::IpAddr>,
 }
 
 impl Default for UiState {
@@ -780,6 +781,7 @@ impl Default for UiState {
             activity_sort_ascending: false,
             mask_local_ip: false,
             default_mask_local_ip: false,
+            host_ips: HashSet::new(),
         }
     }
 }
@@ -831,6 +833,7 @@ impl UiState {
             rate_unit,
             mask_local_ip: config.mask_local_ip,
             default_mask_local_ip: config.mask_local_ip,
+            host_ips: crate::network::collect_local_ips(),
             ..Self::default()
         }
     }

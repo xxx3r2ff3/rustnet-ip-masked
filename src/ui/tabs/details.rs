@@ -550,11 +550,16 @@ fn format_quic_close(close: &crate::network::types::QuicCloseInfo) -> String {
 
 /// Endpoint address with a broadcast/multicast annotation when the address
 /// is a group or broadcast destination rather than an actual host.
-fn annotated_addr(addr: std::net::SocketAddr, kind: AddrKind, mask_ip: bool) -> String {
+fn annotated_addr(
+    addr: std::net::SocketAddr,
+    kind: AddrKind,
+    mask_ip: bool,
+    host_ips: Option<&std::collections::HashSet<std::net::IpAddr>>,
+) -> String {
     match kind {
         AddrKind::Broadcast => format!("{addr} (broadcast)"),
         AddrKind::Multicast => format!("{addr} (multicast)"),
-        AddrKind::Unicast => crate::ui::format::format_local_socket_addr(addr, mask_ip),
+        AddrKind::Unicast => crate::ui::format::format_local_socket_addr(addr, mask_ip, host_ips),
     }
 }
 
@@ -564,7 +569,7 @@ fn annotated_remote_addr(addr: std::net::SocketAddr, kind: AddrKind, is_gateway:
     if is_gateway && kind == AddrKind::Unicast {
         return format!("{addr} (gateway)");
     }
-    annotated_addr(addr, kind, false)
+    annotated_addr(addr, kind, false, None)
 }
 
 /// Scope of the remote endpoint. `bogon::classify` is stateless and cannot
@@ -1011,6 +1016,7 @@ pub(in crate::ui) fn draw_connection_details(
             conn.local_addr,
             conn.local_addr_kind,
             ui_state.mask_local_ip,
+            Some(&ui_state.host_ips),
         ),
         theme::fg(theme::field_local_addr()),
     );
@@ -2052,17 +2058,17 @@ mod endpoint_annotation_tests {
     fn addresses_are_annotated_by_kind() {
         let addr = "192.168.0.255:51234".parse().unwrap();
         assert_eq!(
-            annotated_addr(addr, AddrKind::Broadcast, false),
+            annotated_addr(addr, AddrKind::Broadcast, false, None),
             "192.168.0.255:51234 (broadcast)"
         );
         let addr = "224.0.0.251:5353".parse().unwrap();
         assert_eq!(
-            annotated_addr(addr, AddrKind::Multicast, false),
+            annotated_addr(addr, AddrKind::Multicast, false, None),
             "224.0.0.251:5353 (multicast)"
         );
         let addr = "192.168.0.52:60236".parse().unwrap();
         assert_eq!(
-            annotated_addr(addr, AddrKind::Unicast, false),
+            annotated_addr(addr, AddrKind::Unicast, false, None),
             "192.168.0.52:60236"
         );
     }
