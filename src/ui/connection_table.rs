@@ -1331,7 +1331,9 @@ mod tests {
             endpoint_display(unicast, AddrKind::Unicast, false, false, 18),
             "192.168.0.52:60236"
         );
-        assert!(endpoint_display(unicast, AddrKind::Unicast, false, false, 10).ends_with('\u{2026}'));
+        assert!(
+            endpoint_display(unicast, AddrKind::Unicast, false, false, 10).ends_with('\u{2026}')
+        );
     }
 
     #[test]
