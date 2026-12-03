@@ -38,9 +38,10 @@ RustNet is a terminal network monitor that shows live TCP, UDP, and QUIC connect
   mask_local_ip = false
   ```
 - **覆盖界面与源码位置**：
-  - `src/ui/format.rs`：`format_local_socket_addr` 统一格式化逻辑
-  - `src/config.rs`、`src/ui/state.rs`：`UserConfig` / `UiState` 默认开启与 `r` 键重置视图状态
-  - `src/tui.rs`、`src/ui/tabs/overview.rs`、`src/ui/tabs/help.rs`：全局 `M` 键路由与帮助说明
+  - `crates/rustnet-core/src/network/local_addresses.rs`、`src/network/mod.rs`：导出 `collect_local_ips` 获取本机网卡 IP 集合
+  - `src/ui/format.rs`：`format_local_socket_addr` 统一精准打码逻辑（附带 `masks_only_configured_host_ips` 单测）
+  - `src/config.rs`、`src/ui/state.rs`：`UserConfig` / `UiState` 默认开启、`host_ips` 缓存与 `r` 键重置视图状态
+  - `src/tui.rs`、`src/ui/tabs/overview.rs`、`src/ui/tabs/help.rs`：全局 `M` 键切换（开启时同步刷新本机 IP）与帮助说明
   - `src/ui/connection_table.rs`：Overview 主连接表与 Details 顶部缩略条 `Local` 列
   - `src/ui/tabs/details.rs`：Details 详情页 `Local Address`
   - `src/ui/tabs/host.rs`：Health & Host -> Sockets 监听端点
@@ -48,7 +49,7 @@ RustNet is a terminal network monitor that shows live TCP, UDP, and QUIC connect
 
 ### 2. 新机器一键安装 / 覆盖原版 `.deb`（Debian / Ubuntu amd64）
 
-Release 已构建标准 `Rustnet_LinuxDEB_amd64.deb`（满足 `GLIBC <= 2.35` 基线，兼容 Debian 12+ / Ubuntu 22.04+）。
+Release 已构建并实测验证标准 `Rustnet_LinuxDEB_amd64.deb`（满足 `GLIBC <= 2.35` 基线，兼容 Debian 12+ / Ubuntu 22.04+，已通过卸载重装及真实终端 TUI 验收）。
 
 - **全新安装**：
   ```bash
