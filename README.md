@@ -18,6 +18,80 @@
 
 RustNet is a terminal network monitor that shows live TCP, UDP, and QUIC connections with process attribution when available. It runs on Linux, macOS, Windows, and FreeBSD.
 
+---
+
+## 本分支修改说明（`rustnet-ip-masked`）
+
+基于上游 [domcyrus/rustnet](https://github.com/domcyrus/rustnet)（v1.8.0 基线）定制，默认对所有界面的**本机 IP 后半段打码**，方便随时截图分享而不泄露主机地址。
+
+### 1. 本机 IP 打码规则与快捷键
+
+- **默认行为**：启动即开启本机 IP 打码（配置项 `[view] mask_local_ip = true`）：
+  - **IPv4**：保留前两段，后两段替换为 `*.*`，例如 `192.168.1.10:51234` → `192.168.*.*:51234`
+  - **IPv6**：保留前两段，后半段替换为 `*:*`，例如 `[fe80:0:*:*]:5353`
+  - **回环与未指定地址**：`127.0.0.1`、`0.0.0.0`、`::1`、`::` 保持原样不打码
+  - **远端地址（Remote）**：保持完整显示，不受打码影响
+- **实时切换快捷键**：在任意 Tab 下按 **`M`**（`Shift+M`，帮助菜单 `h` -> `Global` 中可见）即可随时切换「打码 / 显示完整 IP」（过滤输入模式下输入 `M` 仍正常作为筛选字符）。
+- **配置文件开关**：可在 `~/.config/rustnet/config.toml` 中关闭默认打码：
+  ```toml
+  [view]
+  mask_local_ip = false
+  ```
+- **覆盖界面与源码位置**：
+  - `src/ui/format.rs`：`format_local_socket_addr` 统一格式化逻辑
+  - `src/config.rs`、`src/ui/state.rs`：`UserConfig` / `UiState` 默认开启与 `r` 键重置视图状态
+  - `src/tui.rs`、`src/ui/tabs/overview.rs`、`src/ui/tabs/help.rs`：全局 `M` 键路由与帮助说明
+  - `src/ui/connection_table.rs`：Overview 主连接表与 Details 顶部缩略条 `Local` 列
+  - `src/ui/tabs/details.rs`：Details 详情页 `Local Address`
+  - `src/ui/tabs/host.rs`：Health & Host -> Sockets 监听端点
+  - `src/ui/tabs/health.rs`：Health & Host -> Findings 中 TCP 异常连接本机地址
+
+### 2. 新机器一键安装 / 覆盖原版 `.deb`（Debian / Ubuntu amd64）
+
+Release 已构建标准 `Rustnet_LinuxDEB_amd64.deb`（满足 `GLIBC <= 2.35` 基线，兼容 Debian 12+ / Ubuntu 22.04+）。
+
+- **全新安装**：
+  ```bash
+  curl -fsSL -o /tmp/rustnet.deb "https://github.com/xxx3r2ff3/rustnet-ip-masked/releases/latest/download/Rustnet_LinuxDEB_amd64.deb" && apt-get update && apt-get install -y /tmp/rustnet.deb && rm -f /tmp/rustnet.deb
+  ```
+
+- **已装过原版 RustNet（先清干净旧版再安装）**：
+  > 注意：不要把 `rustnet-monitor` 和不存在的 `rustnet` 写在同一条 `apt-get remove` 里（`apt-get` 遇到其中任一包找不到会直接中止而不卸载前者），请用 `dpkg -P` 清理后再删残留二进制与 bash 路径缓存：
+  ```bash
+  dpkg -P rustnet-monitor rustnet 2>/dev/null || true; rm -f /usr/bin/rustnet /usr/local/bin/rustnet ~/.cargo/bin/rustnet && curl -fsSL -o /tmp/rustnet.deb "https://github.com/xxx3r2ff3/rustnet-ip-masked/releases/latest/download/Rustnet_LinuxDEB_amd64.deb" && apt-get update && apt-get install -y /tmp/rustnet.deb && rm -f /tmp/rustnet.deb && hash -r
+  ```
+
+- 若退出 TUI 后终端残留鼠标追踪字符（如 `35;255;64M...`），执行 `reset` 即可恢复。
+
+### 3. 本机源码编译与打包 `.deb`（Debian 12+）
+
+1. **安装系统编译依赖与 Rust 工具链**（项目使用 Rust 2024 edition，需 `rustc >= 1.88.0`，请用 `rustup` 而非旧版 `apt` 源）：
+   ```bash
+   apt-get update && apt-get install -y build-essential pkg-config libpcap-dev libelf-dev zlib1g-dev clang llvm
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+   source "$HOME/.cargo/env"
+   ```
+2. **编译并本地打包 `.deb`**（比等待完整多平台 CI 更快）：
+   ```bash
+   cd /root/rustnet
+   cargo build --release
+   cargo install cargo-deb --locked
+   python3 scripts/verify-linux-abi.py target/release/rustnet x86_64-unknown-linux-gnu
+   cargo deb --no-build --output /root/Rustnet_LinuxDEB_amd64.deb
+   ```
+3. **测试提示**：
+   ```bash
+   cargo fmt --check
+   cargo test --locked --workspace --all-features --no-fail-fast
+   ```
+   > 注：以 `root` 身份运行时，`rustnet-host` 中两条校验 `/proc/<pid>/fd` 权限隔离的测试会因 `root` 拥有特权而失败，在普通用户下可通过。
+4. **物理机 `scp` 拉取本地打好的包**：
+   ```bash
+   scp -C <ssh主机别名>:/root/Rustnet_LinuxDEB_amd64.deb .
+   ```
+
+---
+
 ## Install
 
 On macOS or Linux with Homebrew:
