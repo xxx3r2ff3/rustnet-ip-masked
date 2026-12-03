@@ -703,6 +703,8 @@ pub struct UiState {
     pub activity_sort: ActivitySort,
     /// Sort direction for the process-activity table.
     pub activity_sort_ascending: bool,
+    pub mask_local_ip: bool,
+    pub default_mask_local_ip: bool,
 }
 
 impl Default for UiState {
@@ -776,6 +778,8 @@ impl Default for UiState {
             activity_capture_area: Cell::new(Rect::default()),
             activity_sort: ActivitySort::default(),
             activity_sort_ascending: false,
+            mask_local_ip: false,
+            default_mask_local_ip: false,
         }
     }
 }
@@ -825,6 +829,8 @@ impl UiState {
             graph_mirrored: config.mirrored_traffic_graph,
             default_graph_mirrored: config.mirrored_traffic_graph,
             rate_unit,
+            mask_local_ip: config.mask_local_ip,
+            default_mask_local_ip: config.mask_local_ip,
             ..Self::default()
         }
     }
@@ -1141,6 +1147,7 @@ impl UiState {
     pub fn reset_view(&mut self) {
         self.grouping_enabled = self.default_grouping_enabled;
         self.graph_mirrored = self.default_graph_mirrored;
+        self.mask_local_ip = self.default_mask_local_ip;
         self.expanded_groups.clear();
         self.selected_group = None;
         self.sort_column = SortColumn::default();

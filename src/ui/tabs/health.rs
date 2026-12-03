@@ -675,7 +675,14 @@ impl Component for HealthTab {
             );
             rows.heading(HealthTarget::Finding(finding), heading);
             if expanded {
-                append_finding_details(data, finding, window, compact, &mut rows);
+                append_finding_details(
+                    data,
+                    finding,
+                    window,
+                    compact,
+                    state.mask_local_ip,
+                    &mut rows,
+                );
                 if idx < last_finding {
                     rows.spacer();
                 }
@@ -931,10 +938,11 @@ fn append_finding_details(
     finding: Finding,
     window: TimeWindow,
     compact: bool,
+    mask_local_ip: bool,
     rows: &mut FindingRows,
 ) {
     match finding {
-        Finding::Tcp => tcp_attempt_lines(&data.evidence.tcp, compact, rows),
+        Finding::Tcp => tcp_attempt_lines(&data.evidence.tcp, compact, mask_local_ip, rows),
         Finding::Events => network_event_lines(&data.evidence.events, window, compact, rows),
         Finding::Dns => {
             let failed = data.evidence.capture_error.is_some();
@@ -1551,7 +1559,12 @@ fn compact_anomaly_parts(issue: &TcpAttempt) -> Vec<(String, Color)> {
     parts
 }
 
-fn tcp_attempt_lines(snapshot: &TcpAttemptSnapshot, compact: bool, rows: &mut FindingRows) {
+fn tcp_attempt_lines(
+    snapshot: &TcpAttemptSnapshot,
+    compact: bool,
+    mask_local_ip: bool,
+    rows: &mut FindingRows,
+) {
     let c = &snapshot.total;
     if c.completed > 0 {
         let bar_width = if compact { 12 } else { 22 };
@@ -1707,7 +1720,8 @@ fn tcp_attempt_lines(snapshot: &TcpAttemptSnapshot, compact: bool, rows: &mut Fi
             let remaining =
                 format_remaining_compact(expires_at.duration_since(now).unwrap_or_default());
             let time_str = crate::timestamps::local_clock(issue.finished_at);
-            let local_str = issue.key.local_addr.to_string();
+            let local_str =
+                crate::ui::format::format_local_socket_addr(issue.key.local_addr, mask_local_ip);
             let anomalies = compact_anomaly_parts(issue);
 
             let mut spans = vec![
@@ -1813,7 +1827,7 @@ mod tcp_attempt_tests {
             );
         }
         let mut rows = FindingRows::default();
-        tcp_attempt_lines(&snapshot, false, &mut rows);
+        tcp_attempt_lines(&snapshot, false, false, &mut rows);
         let expected = [3, 2, 1, 4, 5]
             .map(|ip| HealthTarget::Destination(SocketAddr::from(([192, 0, 2, ip], 443))));
         assert_eq!(
@@ -1880,7 +1894,7 @@ mod tcp_attempt_tests {
             ..Default::default()
         };
         let mut rows = FindingRows::default();
-        tcp_attempt_lines(&snapshot, false, &mut rows);
+        tcp_attempt_lines(&snapshot, false, false, &mut rows);
         let text = rows
             .lines
             .iter()
@@ -1911,7 +1925,7 @@ mod tcp_attempt_tests {
             ..Default::default()
         };
         let mut rows = FindingRows::default();
-        tcp_attempt_lines(&snapshot, false, &mut rows);
+        tcp_attempt_lines(&snapshot, false, false, &mut rows);
         let (row, _) = rows
             .targets
             .iter()
@@ -1995,6 +2009,7 @@ mod tcp_attempt_tests {
             Finding::Extended(FindingId::TlsHealth),
             TimeWindow::FiveMinutes,
             false,
+            false,
             &mut rows,
         );
         assert_eq!(rows.targets.len(), 1);
@@ -2021,6 +2036,7 @@ mod tcp_attempt_tests {
             &refreshed,
             Finding::Extended(FindingId::TlsHealth),
             TimeWindow::FiveMinutes,
+            false,
             false,
             &mut rows,
         );

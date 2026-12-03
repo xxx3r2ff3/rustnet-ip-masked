@@ -31,7 +31,10 @@ use crate::network::dns::DnsResolver;
 use crate::network::types::{AddrKind, ApplicationProtocol, Connection, Protocol};
 use crate::ui::{
     ClickAction, ClickableRegions, NONE_PLACEHOLDER, RateUnit, SortColumn, UiState, dpi_color,
-    format::{format_countdown, format_rate_compact, format_rtt_compact, truncate_with_ellipsis},
+    format::{
+        format_countdown, format_local_socket_addr, format_rate_compact, format_rtt_compact,
+        truncate_with_ellipsis,
+    },
     state_color, theme,
     trend::{IDLE as TREND_IDLE, TREND_SAMPLES, trend_line},
     widgets::scrollbar::draw_scrollbar,
@@ -286,19 +289,21 @@ fn endpoint_display(
     addr: SocketAddr,
     kind: AddrKind,
     is_gateway: bool,
+    mask_ip: bool,
     max_width: usize,
 ) -> String {
     match kind {
         AddrKind::Broadcast => format!("bcast:{}", addr.port()),
         AddrKind::Multicast => format!("mcast:{}", addr.port()),
         AddrKind::Unicast => {
+            let formatted = format_local_socket_addr(addr, mask_ip);
             if is_gateway {
-                let with_marker = format!("{addr} (gw)");
+                let with_marker = format!("{formatted} (gw)");
                 if crate::ui::format::cell_width(&with_marker) <= max_width {
                     return with_marker;
                 }
             }
-            truncate_with_ellipsis(&addr.to_string(), max_width)
+            truncate_with_ellipsis(&formatted, max_width)
         }
     }
 }
@@ -340,6 +345,7 @@ fn remote_display(
         conn.remote_addr,
         conn.remote_addr_kind,
         conn.remote_is_gateway,
+        false,
         max_width,
     )
 }
@@ -553,6 +559,7 @@ pub(in crate::ui) fn connection_row<'a>(
                 conn.local_addr,
                 conn.local_addr_kind,
                 false,
+                ui_state.mask_local_ip,
                 col.width as usize,
             ))
             .style(cell_style(theme::field_local_addr())),
@@ -1309,39 +1316,39 @@ mod tests {
     fn endpoint_display_labels_broadcast_and_multicast() {
         let bcast: SocketAddr = "192.168.0.255:138".parse().unwrap();
         assert_eq!(
-            endpoint_display(bcast, AddrKind::Broadcast, false, 18),
+            endpoint_display(bcast, AddrKind::Broadcast, false, false, 18),
             "bcast:138"
         );
 
         let mcast: SocketAddr = "224.0.0.251:5353".parse().unwrap();
         assert_eq!(
-            endpoint_display(mcast, AddrKind::Multicast, false, 18),
+            endpoint_display(mcast, AddrKind::Multicast, false, false, 18),
             "mcast:5353"
         );
 
         let unicast: SocketAddr = "192.168.0.52:60236".parse().unwrap();
         assert_eq!(
-            endpoint_display(unicast, AddrKind::Unicast, false, 18),
+            endpoint_display(unicast, AddrKind::Unicast, false, false, 18),
             "192.168.0.52:60236"
         );
-        assert!(endpoint_display(unicast, AddrKind::Unicast, false, 10).ends_with('\u{2026}'));
+        assert!(endpoint_display(unicast, AddrKind::Unicast, false, false, 10).ends_with('\u{2026}'));
     }
 
     #[test]
     fn endpoint_display_marks_gateways_when_width_allows() {
         let gateway: SocketAddr = "192.168.0.1:34824".parse().unwrap();
         assert_eq!(
-            endpoint_display(gateway, AddrKind::Unicast, true, 24),
+            endpoint_display(gateway, AddrKind::Unicast, true, false, 24),
             "192.168.0.1:34824 (gw)"
         );
         // Falls back to the plain address when the marker does not fit.
         assert_eq!(
-            endpoint_display(gateway, AddrKind::Unicast, true, 18),
+            endpoint_display(gateway, AddrKind::Unicast, true, false, 18),
             "192.168.0.1:34824"
         );
         // The kind label wins over the gateway marker for non-unicast kinds.
         assert_eq!(
-            endpoint_display(gateway, AddrKind::Broadcast, true, 24),
+            endpoint_display(gateway, AddrKind::Broadcast, true, false, 24),
             "bcast:34824"
         );
     }

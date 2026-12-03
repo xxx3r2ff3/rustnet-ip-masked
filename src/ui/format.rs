@@ -246,6 +246,29 @@ pub(super) fn ellipsize_left(s: &str, width: usize) -> String {
     result
 }
 
+pub(super) fn format_local_socket_addr(addr: std::net::SocketAddr, mask: bool) -> String {
+    if !mask || addr.ip().is_unspecified() || addr.ip().is_loopback() {
+        return addr.to_string();
+    }
+    match addr.ip() {
+        std::net::IpAddr::V4(v4) => {
+            let [a, b, _, _] = v4.octets();
+            format!("{a}.{b}.*.*:{}", addr.port())
+        }
+        std::net::IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                if !v4.is_unspecified() && !v4.is_loopback() {
+                    let [a, b, _, _] = v4.octets();
+                    return format!("[::ffff:{a}.{b}.*.*]:{}", addr.port());
+                }
+                return addr.to_string();
+            }
+            let [s0, s1, ..] = v6.segments();
+            format!("[{s0:x}:{s1:x}:*:*]:{}", addr.port())
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{RateUnit, cell_width, ellipsize_left, format_countdown};

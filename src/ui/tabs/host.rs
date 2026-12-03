@@ -648,7 +648,10 @@ fn draw_sockets(f: &mut Frame, area: Rect, ctx: &ComponentContext<'_>) -> Result
 
     let endpoint_width = endpoints
         .iter()
-        .map(|s| s.local_addr.to_string().len())
+        .map(|s| {
+            crate::ui::format::format_local_socket_addr(s.local_addr, ctx.ui_state.mask_local_ip)
+                .len()
+        })
         .max()
         .unwrap_or(0)
         .max(22);
@@ -703,7 +706,13 @@ fn draw_sockets(f: &mut Frame, area: Rect, ctx: &ComponentContext<'_>) -> Result
                 "{} {state}",
                 socket.protocol
             ))));
-            lines.push(Line::from(format!("Local: {}", socket.local_addr)));
+            lines.push(Line::from(format!(
+                "Local: {}",
+                crate::ui::format::format_local_socket_addr(
+                    socket.local_addr,
+                    ctx.ui_state.mask_local_ip
+                )
+            )));
             lines.push(Line::from(format!(
                 "Peer: {}",
                 socket
@@ -891,7 +900,10 @@ fn draw_endpoint_table(
             Row::new(vec![
                 Cell::from(socket.protocol.to_string()),
                 Cell::from(state),
-                Cell::from(socket.local_addr.to_string()),
+                Cell::from(crate::ui::format::format_local_socket_addr(
+                    socket.local_addr,
+                    ctx.ui_state.mask_local_ip,
+                )),
                 Cell::from(
                     socket
                         .remote_addr

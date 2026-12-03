@@ -399,6 +399,10 @@ where
                                 ui_state.help_scroll.reset();
                             }
 
+                            (KeyCode::Char('M'), _) => {
+                                ui_state.mask_local_ip = !ui_state.mask_local_ip;
+                            }
+
                             // x and Esc keep cross-tab fallbacks here so
                             // clear / filter-clear / tab-back still work
                             // from Details / Activity / Graph / Host

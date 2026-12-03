@@ -135,6 +135,7 @@ impl Component for HelpOverlay {
             (KeyCode::Char('q'), _)
             | (KeyCode::Char('c'), KeyModifiers::CONTROL)
             | (KeyCode::Char('x'), _)
+            | (KeyCode::Char('M'), _)
             | (KeyCode::Tab, _)
             | (KeyCode::BackTab, _)
             | (KeyCode::Char('[' | ']'), KeyModifiers::NONE)
@@ -188,6 +189,7 @@ const GLOBAL_KEYS: &[HelpRow] = &[
     ("Alt+←, Alt+→", "Back or forward through visited tabs"),
     ("x", "Clear all connections (press twice)"),
     ("h, Esc", "Close this help overlay"),
+    ("M", "Toggle local IP masking"),
     ("q", "Quit application (press twice to confirm)"),
     ("Ctrl+C", "Quit immediately"),
 ];
@@ -1058,6 +1060,7 @@ mod tests {
             KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE),
             KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
             KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE),
+            KeyEvent::new(KeyCode::Char('M'), KeyModifiers::SHIFT),
             KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE),
             KeyEvent::new(KeyCode::BackTab, KeyModifiers::SHIFT),
             KeyEvent::new(KeyCode::Char('2'), KeyModifiers::NONE),
